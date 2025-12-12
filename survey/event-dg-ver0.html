@@ -1,8 +1,3 @@
-<!-- ===========================
-   설득 구조 이미지 슬라이드 섹션
-   - 문구 고정, 왼쪽 그림만 슬라이드
-   - 이미지 object-fit: contain 적용
-=========================== -->
 <section id="convStructureSection">
   <style>
     #convStructureSection {
@@ -161,6 +156,80 @@
     }
   </style>
 
+  <!-- ✅ 모달 전용 스타일 (추가) -->
+  <style>
+    #convStructureSection .cs-img-modal{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.75);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:9999;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .25s ease;
+    }
+    #convStructureSection .cs-img-modal.cs-modal-open{
+      opacity:1;
+      pointer-events:auto;
+    }
+    #convStructureSection .cs-modal-inner{
+      position:relative;
+      max-width:90vw;
+      max-height:90vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    #convStructureSection #csModalImg{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      border-radius:12px;
+      box-shadow:0 24px 60px rgba(0,0,0,.5);
+      background:#000;
+    }
+    #convStructureSection .cs-modal-arrow{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      border:none;
+      background:rgba(15,23,42,.7);
+      color:#fff;
+      width:40px;
+      height:40px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:22px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    #convStructureSection .cs-modal-prev{left:-52px;}
+    #convStructureSection .cs-modal-next{right:-52px;}
+    #convStructureSection .cs-modal-close{
+      position:absolute;
+      top:-44px;
+      right:0;
+      border:none;
+      background:rgba(15,23,42,.8);
+      color:#fff;
+      width:36px;
+      height:36px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:20px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    @media(max-width:600px){
+      #convStructureSection .cs-modal-prev{left:-32px;}
+      #convStructureSection .cs-modal-next{right:-32px;}
+    }
+  </style>
+
   <!-- 상단 고정 타이틀 -->
   <div class="cs-top-title">
     <h2>
@@ -184,8 +253,6 @@
           <div class="cs-image-slide"><img src="./img/cm-4.png" alt="슬라이드 3"></div>
           <div class="cs-image-slide"><img src="./img/cm-7.png" alt="슬라이드 3"></div>
           <div class="cs-image-slide"><img src="./img/cm-8.png" alt="슬라이드 3"></div>
-          
-          
         </div>
       </div>
 
@@ -212,6 +279,16 @@
         <li>신뢰를 구축하는 컨텐츠 내용</li>
         <li>언제든 신청 가능한 페이지 설계</li>
       </ul>
+    </div>
+  </div>
+
+  <!-- ✅ 이미지 전체보기 모달 (추가) -->
+  <div class="cs-img-modal" id="csImgModal" aria-hidden="true">
+    <div class="cs-modal-inner">
+      <button id="csModalClose" class="cs-modal-close" aria-label="닫기">×</button>
+      <button id="csModalPrev" class="cs-modal-arrow cs-modal-prev" aria-label="이전">‹</button>
+      <img id="csModalImg" src="" alt="">
+      <button id="csModalNext" class="cs-modal-arrow cs-modal-next" aria-label="다음">›</button>
     </div>
   </div>
 
@@ -265,6 +342,95 @@
       // 초기 세팅
       goToSlide(0);
       startAuto();
+    })();
+  </script>
+
+  <!-- ✅ 모달 동작 스크립트 (추가) -->
+  <script>
+    (function(){
+      const track = document.getElementById('csImageTrack');
+      const dotsWrap = document.getElementById('csDots');
+      if (!track) return;
+
+      const imgs = Array.from(track.querySelectorAll('.cs-image-slide img'));
+      const modal = document.getElementById('csImgModal');
+      const modalImg = document.getElementById('csModalImg');
+      const btnPrev = document.getElementById('csModalPrev');
+      const btnNext = document.getElementById('csModalNext');
+      const btnClose = document.getElementById('csModalClose');
+      if (!modal || !modalImg) return;
+
+      let current = 0;
+
+      function syncSlider(idx){
+        // 메인 슬라이더 위치 및 인디케이터도 함께 이동
+        track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+        if (dotsWrap){
+          const dots = dotsWrap.querySelectorAll('span');
+          dots.forEach(d=>d.classList.remove('cs-active'));
+          if (dots[idx]) dots[idx].classList.add('cs-active');
+        }
+      }
+
+      function openModal(idx){
+        current = idx;
+        const img = imgs[current];
+        modalImg.src = img.getAttribute('src');
+        modalImg.alt = img.getAttribute('alt') || '';
+        modal.classList.add('cs-modal-open');
+        modal.setAttribute('aria-hidden','false');
+        syncSlider(current);
+      }
+
+      function closeModal(){
+        modal.classList.remove('cs-modal-open');
+        modal.setAttribute('aria-hidden','true');
+      }
+
+      function moveModal(delta){
+        current = (current + delta + imgs.length) % imgs.length;
+        const img = imgs[current];
+        modalImg.src = img.getAttribute('src');
+        modalImg.alt = img.getAttribute('alt') || '';
+        syncSlider(current);
+      }
+
+      // 썸네일 클릭 → 모달 열기
+      imgs.forEach((img, idx)=>{
+        img.style.cursor = 'pointer';
+        img.addEventListener('click', function(){
+          openModal(idx);
+        });
+      });
+
+      // 버튼 이벤트
+      if (btnPrev) btnPrev.addEventListener('click', function(e){
+        e.stopPropagation();
+        moveModal(-1);
+      });
+      if (btnNext) btnNext.addEventListener('click', function(e){
+        e.stopPropagation();
+        moveModal(1);
+      });
+      if (btnClose) btnClose.addEventListener('click', function(e){
+        e.stopPropagation();
+        closeModal();
+      });
+
+      // 배경 클릭 시 닫기
+      modal.addEventListener('click', function(e){
+        if (e.target === modal){
+          closeModal();
+        }
+      });
+
+      // 키보드 ESC / 방향키
+      document.addEventListener('keydown', function(e){
+        if (!modal.classList.contains('cs-modal-open')) return;
+        if (e.key === 'Escape') closeModal();
+        if (e.key === 'ArrowLeft') moveModal(-1);
+        if (e.key === 'ArrowRight') moveModal(1);
+      });
     })();
   </script>
 </section>
